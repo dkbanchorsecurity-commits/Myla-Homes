@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Myla Homes Project | Inventory Management</title>
+  
+  <!-- PWA Requirements -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#1e293b">
+  <link rel="apple-touch-icon" href="logo.png">
+  
+  <style>
+    /* Base Styles */
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      margin: 0;
+      height: 100vh;
+      display: flex;
+      background-color: #f3f4f6;
+      color: #111827;
+      overflow-x: hidden;
+    }
+    h1, h2, h3, p { margin: 0; }
+    
+    /* Mobile Header */
+    .mobile-header {
+      display: none;
+      background-color: #1e293b;
+      color: white;
+      padding: 16px 24px;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      z-index: 20;
+    }
+    .mobile-logo-container {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .menu-btn {
+      background: transparent;
+      border: none;
+      color: white;
+      font-size: 28px;
+      cursor: pointer;
+      padding: 0;
+    }
+    .sidebar-overlay {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background-color: rgba(0, 0, 0, 0.5);
+      z-index: 40;
+    }
+
+    /* Layout */
+    .sidebar {
+      width: 250px;
+      background-color: #1e293b;
+      color: white;
+      display: flex;
+      flex-direction: column;
+      z-index: 50;
+    }
+    .sidebar-header { padding: 24px; text-align: center; }
+    
+    .nav-menu { padding: 0 16px; display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+    .nav-btn {
+      background: transparent;
+      border: none;
+      color: white;
+      padding: 12px 16px;
+      text-align: left;
+      font-size: 16px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background-color 0.2s;
+    }
+    .nav-btn:hover { background-color: #334155; }
+    .nav-btn.active { background-color: #334155; color: #facc15; }
+
+    .main-content {
+      flex: 1;
+      padding: 32px;
+      overflow-y: auto;
+      position: relative;
+    }
+
+    /* Tab Visibility */
+    .view-section { display: none; }
+    .view-section.active { display: block; }
+    
+    /* Section Headers */
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    .section-title { font-size: 28px; font-weight: bold; }
+    .header-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+    
+    /* Filters & Search */
+    .filter-group {
+      display: flex;
+      align-items: center;
+      background: white;
+      padding: 4px 8px;
+      border-radius: 4px;
+      border: 1px solid #d1d5db;
+      gap: 8px;
+    }
+    .filter-group label {
+      font-size: 12px;
+      color: #6b7280;
+      font-weight: 600;
+      margin: 0;
+    }
+    .date-filter {
+      border: none;
+      outline: none;
+      font-size: 14px;
+      color: #374151;
+      padding: 4px;
+    }
+    
+    .search-input {
+      padding: 10px 12px;
+      border: 1px solid #d1d5db;
+      border-radius: 4px;
+      font-size: 14px;
+      outline: none;
+      min-width: 220px;
+      transition: border-color 0.2s;
+    }
+    .search-input:focus { border-color: #94a3b8; }
+    
+    /* Buttons */
+    .btn-primary {
+      background-color: #1e293b;
+      color: white;
+      padding: 10px 16px;
+      border: none;
+      border-radius: 4px;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background-color 0.2s;
+    }
+    .btn-primary:hover { background-color: #334155; }
+
+    .btn-secondary {
+      background-color: white;
+      color: #374151;
+      padding: 10px 16px;
+      border: 1px solid #d1d5db;
+      border-radius: 4px;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background-color 0.2s;
+    }
+    .btn-secondary:hover { background-color: #f3f4f6; }
+
+    /* Dashboard Cards */
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 24px;
+      margin-bottom: 32px;
+    }
+    
+    .card {
+      padding: 24px;
+      border-radius: 8px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+      border: 1px solid #e5e7eb;
+      background: white;
+    }
+    .card h3 { font-size: 12px; text-transform: uppercase; margin-bottom: 8px; font-weight: 700; }
+    .card p { font-size: 28px; font-weight: bold; }
+    
+    .card-green { background-color: #ecfdf5; border-left: 4px solid #10b981; border-color: #d1fae5; border-left-color: #10b981; }
+    .card-green h3 { color: #059669; }
+    .card-green p { color: #064e3b; }
+
+    .card-blue { background-color: #eff6ff; border-left: 4px solid #3b82f6; border-color: #dbeafe; border-left-color: #3b82f6; }
+    .card-blue h3 { color: #2563eb; }
+    .card-blue p { color: #1e3a8a; }
+
+    .card-red { background-color: #fef2f2; border-left: 4px solid #ef4444; border-color: #fee2e2; border-left-color: #ef4444; }
+    .card-red h3 { color: #dc2626; }
+    .card-red p { color: #7f1d1d; }
+
+    /* Tables */
+    .table-container {
+      background: white;
+      border-radius: 8px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+      border: 1px solid #e5e7eb;
+      overflow: auto;
+      max-height: 65vh;
+      margin-top: 32px;
+    }
+    table { 
+      width: 100%; 
+      border-collapse: separate; 
+      border-spacing: 0;
+      text-align: left; 
+      white-space: nowrap;
+    }
+    th, td { 
+      padding: 16px; 
+      border-bottom: 1px solid #f3f4f6; 
+    }
+    th { 
+      background-color: #f9fafb; 
+      color: #4b5563; 
+      font-weight: 600; 
+      position: sticky; 
+      top: 0; 
+      z-index: 10;
+      box-shadow: 0 1px 0 #e5e7eb;
+      border-bottom: none; 
+    }
+    
+    .badge { padding: 4px 8px; border-radius: 9999px; font-size: 12px; font-weight: bold; }
+    .badge-red { background-color: #fee2e2; color: #b91c1c; }
+    .badge-green { background-color: #dcfce3; color: #15803d; }
+
+    /* Action Buttons */
+    .action-btn {
+      padding: 6px 10px;
+      border: none;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: bold;
+      cursor: pointer;
+      color: white;
+      margin-right: 4px;
+      transition: opacity 0.2s;
+    }
+    .action-btn:hover { opacity: 0.8; }
+    .btn-view { background-color: #3b82f6; }
+    .btn-edit { background-color: #f59e0b; }
+    .btn-delete { background-color: #ef4444; }
+
+    /* Forms */
+    .form-group { margin-bottom: 20px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    label { display: block; font-size: 14px; font-weight: 500; color: #374151; margin-bottom: 8px; }
+    input[type="text"], input[type="number"], select {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #d1d5db;
+      border-radius: 4px;
+      box-sizing: border-box;
+      font-size: 16px;
+    }
+    input:focus, select:focus { outline: none; border-color: #94a3b8; }
+    button[type="submit"] {
+      width: 100%;
+      background-color: #1e293b;
+      color: white;
+      padding: 14px;
+      border: none;
+      border-radius: 4px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background-color 0.2s;
+    }
+    button[type="submit"]:hover { background-color: #334155; }
+
+    /* Modal Styles */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0, 0, 0, 0.5);
+      z-index: 100;
+      justify-content: center;
+      align-items: center;
+    }
+    .modal-overlay.active { display: flex; }
+    
+    .modal-content {
+      background-color: white;
+      border-radius: 8px;
+      width: 90%;
+      max-width: 500px;
+      padding: 32px;
+      position: relative;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .modal-close {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      background: none;
+      border: none;
+      font-size: 24px;
+      color: #6b7280;
+      cursor: pointer;
+    }
+    .modal-close:hover { color: #111827; }
+
+    .view-detail-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 12px 0;
+      border-bottom: 1px solid #f3f4f6;
+    }
+    .view-detail-label { color: #6b7280; font-weight: 500; font-size: 14px; }
+    .view-detail-value { font-weight: 600; color: #111827; text-align: right; }
+
+    @media (max-width: 768px) {
+      body { flex-direction: column; }
+      .mobile-header { display: flex; }
+      .sidebar {
+        position: fixed;
+        top: 0; left: -280px;
+        width: 260px; height: 100vh;
+        transition: left 0.3s ease;
+        box-shadow: 2px 0 8px rgba(0,0,0,0.2);
+      }
+      .sidebar.open { left: 0; }
+      .sidebar-overlay.open { display: block; }
+      .main-content { padding: 16px; }
+      .section-header { flex-direction: column; align-items: flex-start; gap: 16px; }
+      .header-actions { width: 100%; flex-direction: column; align-items: stretch; }
+      .search-input, .btn-primary, .btn-secondary { width: 100%; text-align: center; }
+      .filter-group { flex-direction: column; width: 100%; align-items: stretch; }
+      .filter-group input { width: 100%; }
+      .filter-group span { display: none; }
+      .dashboard-grid { grid-template-columns: 1fr; }
+      .form-row { grid-template-columns: 1fr; gap: 0; }
+      .modal-content { padding: 20px; width: 95%; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Mobile Header -->
+  <header class="mobile-header">
+    <div class="mobile-logo-container">
+      <img src="logo.png" alt="Logo" style="max-height: 40px;">
+      <h2 style="font-size: 18px; margin: 0;">Myla Homes</h2>
+    </div>
+    <button class="menu-btn" onclick="toggleSidebar()">☰</button>
+  </header>
+
+  <!-- Sidebar Overlay -->
+  <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <img src="logo.png" alt="Myla Homes Logo" style="max-width: 100%; height: auto; max-height: 80px;">
+      <p style="margin-top: 12px; color: #94a3b8; font-size: 12px; font-weight: 600; text-transform: uppercase;">Inventory Management</p>
+    </div>
+    <nav class="nav-menu">
+      <button class="nav-btn active" onclick="switchTab('dashboard', this)">Dashboard</button>
+      <button class="nav-btn" onclick="switchTab('inventory', this)">Current Stock</button>
+      <button class="nav-btn" onclick="switchTab('issue', this)">Issue Materials</button>
+    </nav>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    
+    <!-- Dashboard View -->
+    <section id="dashboard" class="view-section active">
+      <h1 class="section-title">Overview</h1>
+      
+      <div class="dashboard-grid">
+        <div class="card card-green">
+          <h3>Total Asset Value</h3>
+          <p id="total-value">$0.00</p>
+        </div>
+        <div class="card card-blue">
+          <h3>Total Units in Stock</h3>
+          <p id="total-quantity">0</p>
+        </div>
+        <div class="card card-red">
+          <h3>Low Stock Alerts</h3>
+          <p id="low-stock">0</p>
+        </div>
+      </div>
+
+      <div class="table-container" style="max-height: 50vh;">
+        <div style="padding: 24px; border-bottom: 1px solid #f3f4f6; background: white; position: sticky; top: 0; z-index: 11;">
+          <h2 style="font-size: 20px; margin: 0;">Current Material Stock</h2>
+        </div>
+        <table id="dashboard-stock-table">
+          <thead>
+            <tr>
+              <th style="top: 73px;">Material</th>
+              <th style="top: 73px;">Quantity</th>
+              <th style="top: 73px;">Status</th>
+            </tr>
+          </thead>
+          <tbody id="dashboard-stock-body">
+            <!-- Populated by Firestore -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Inventory View -->
+    <section id="inventory" class="view-section">
+      <div class="section-header">
+        <h1 class="section-title">Current Stock Levels</h1>
+        <div class="header-actions">
+          <input type="text" id="search-inventory" class="search-input" placeholder="Search materials...">
+          <div class="filter-group">
+            <label>Date Added:</label>
+            <input type="date" id="inv-start" class="date-filter">
+            <span style="color:#94a3b8;">-</span>
+            <input type="date" id="inv-end" class="date-filter">
+          </div>
+          <button class="btn-secondary" onclick="downloadInventoryCSV()">Export CSV</button>
+          <button class="btn-primary" onclick="openModal('add-modal')">+ Add New Product</button>
+        </div>
+      </div>
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Date Added</th>
+              <th>Material</th>
+              <th>Quantity In Stock</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="inventory-body">
+            <!-- Populated by Firestore -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Issue Materials View -->
+    <section id="issue" class="view-section">
+      <div class="section-header">
+        <h1 class="section-title">Issuance History</h1>
+        <div class="header-actions">
+          <input type="text" id="search-issue" class="search-input" placeholder="Search history...">
+          <div class="filter-group">
+            <label>Issue Date:</label>
+            <input type="date" id="iss-start" class="date-filter">
+            <span style="color:#94a3b8;">-</span>
+            <input type="date" id="iss-end" class="date-filter">
+          </div>
+          <button class="btn-secondary" onclick="downloadIssuanceCSV()">Export CSV</button>
+          <button class="btn-primary" onclick="openModal('issue-modal')">+ Issue Material</button>
+        </div>
+      </div>
+      
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Material</th>
+              <th>Quantity</th>
+              <th>Project/Site</th>
+              <th>Recipient</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="full-logs-body">
+            <!-- Populated by Firestore -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ================= MODALS ================= -->
+
+  <!-- Add Product Modal -->
+  <div id="add-modal" class="modal-overlay">
+    <div class="modal-content">
+      <button class="modal-close" onclick="closeModal('add-modal')">&times;</button>
+      <h2 style="margin-bottom: 24px;">Add New Material</h2>
+      <form id="add-product-form">
+        <div class="form-group"><label>Material Name</label><input type="text" id="add-name" required></div>
+        <div class="form-group"><label>Unit of Measure</label><input type="text" id="add-unit" required placeholder="e.g. Bags, Pieces, Tons"></div>
+        <div class="form-row">
+          <div class="form-group"><label>Initial Qty</label><input type="number" id="add-qty" min="0" step="any" required></div>
+          <div class="form-group"><label>Min Alert Level</label><input type="number" id="add-min-stock" min="0" step="any" required></div>
+        </div>
+        <div class="form-group"><label>Unit Price ($)</label><input type="number" id="add-price" min="0.01" step="any" required></div>
+        <button type="submit">Save Product</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Edit Product Modal -->
+  <div id="edit-modal" class="modal-overlay">
+    <div class="modal-content">
+      <button class="modal-close" onclick="closeModal('edit-modal')">&times;</button>
+      <h2 style="margin-bottom: 24px;">Edit Material</h2>
+      <form id="edit-product-form">
+        <input type="hidden" id="edit-doc-id">
+        <div class="form-group"><label>Material Name</label><input type="text" id="edit-name" required></div>
+        <div class="form-group"><label>Unit of Measure</label><input type="text" id="edit-unit" required></div>
+        <div class="form-row">
+          <div class="form-group"><label>Stock Qty</label><input type="number" id="edit-qty" min="0" step="any" required></div>
+          <div class="form-group"><label>Min Alert Level</label><input type="number" id="edit-min-stock" min="0" step="any" required></div>
+        </div>
+        <div class="form-group"><label>Unit Price ($)</label><input type="number" id="edit-price" min="0.01" step="any" required></div>
+        <button type="submit">Update Product</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- View Product Modal -->
+  <div id="view-modal" class="modal-overlay">
+    <div class="modal-content">
+      <button class="modal-close" onclick="closeModal('view-modal')">&times;</button>
+      <h2 style="margin-bottom: 24px;">Material Details</h2>
+      <div class="view-detail-row"><span class="view-detail-label">Date Added</span><span class="view-detail-value" id="view-date"></span></div>
+      <div class="view-detail-row"><span class="view-detail-label">Name</span><span class="view-detail-value" id="view-name"></span></div>
+      <div class="view-detail-row"><span class="view-detail-label">Unit</span><span class="view-detail-value" id="view-unit"></span></div>
+      <div class="view-detail-row"><span class="view-detail-label">Current Stock</span><span class="view-detail-value" id="view-qty"></span></div>
+      <div class="view-detail-row"><span class="view-detail-label">Min Alert</span><span class="view-detail-value" id="view-min-stock"></span></div>
+      <div class="view-detail-row"><span class="view-detail-label">Unit Price</span><span class="view-detail-value" id="view-price"></span></div>
+      <div class="view-detail-row" style="border-bottom: none; margin-top: 12px; padding-top: 16px; border-top: 2px solid #e5e7eb;">
+        <span class="view-detail-label" style="font-size: 16px;">Total Value</span>
+        <span class="view-detail-value" id="view-total-value" style="font-size: 20px; color: #10b981;"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Issue Material Modal -->
+  <div id="issue-modal" class="modal-overlay">
+    <div class="modal-content">
+      <button class="modal-close" onclick="closeModal('issue-modal')">&times;</button>
+      <h2 style="margin-bottom: 24px;">Issue Material to Site</h2>
+      <form id="issue-form">
+        <div class="form-group"><label>Select Material</label><select id="material-select" required></select></div>
+        <div class="form-row">
+          <div class="form-group"><label>Quantity</label><input type="number" id="issue-qty" min="0.1" step="any" required></div>
+          <div class="form-group"><label>Destination Project</label><input type="text" id="issue-project" required></div>
+        </div>
+        <div class="form-group"><label>Authorized Recipient</label><input type="text" id="issue-recipient" required></div>
+        <button type="submit">Confirm Issuance</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Edit Issuance Log Modal -->
+  <div id="edit-log-modal" class="modal-overlay">
+    <div class="modal-content">
+      <button class="modal-close" onclick="closeModal('edit-log-modal')">&times;</button>
+      <h2 style="margin-bottom: 24px;">Edit Issuance Record</h2>
+      <form id="edit-log-form">
+        <input type="hidden" id="edit-log-doc-id">
+        <div class="form-group"><label>Select Material</label><select id="edit-log-material" required></select></div>
+        <div class="form-row">
+          <div class="form-group"><label>Quantity</label><input type="number" id="edit-log-qty" min="0.1" step="any" required></div>
+          <div class="form-group"><label>Destination Project</label><input type="text" id="edit-log-project" required></div>
+        </div>
+        <div class="form-group"><label>Authorized Recipient</label><input type="text" id="edit-log-recipient" required></div>
+        <button type="submit">Update Record</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- View Issuance Log Modal -->
+  <div id="view-log-modal" class="modal-overlay">
+    <div class="modal-content">
+      <button class="modal-close" onclick="closeModal('view-log-modal')">&times;</button>
+      <h2 style="margin-bottom: 24px;">Issuance Details</h2>
+      <div class="view-detail-row"><span class="view-detail-label">Date</span><span class="view-detail-value" id="view-log-date"></span></div>
+      <div class="view-detail-row"><span class="view-detail-label">Material</span><span class="view-detail-value" id="view-log-name"></span></div>
+      <div class="view-detail-row"><span class="view-detail-label">Quantity Issued</span><span class="view-detail-value" id="view-log-qty"></span></div>
+      <div class="view-detail-row"><span class="view-detail-label">Project / Site</span><span class="view-detail-value" id="view-log-project"></span></div>
+      <div class="view-detail-row"><span class="view-detail-label">Recipient</span><span class="view-detail-value" id="view-log-recipient"></span></div>
+    </div>
+  </div>
+
+  <!-- Firebase & Application Script Logic -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.17.1/firebase-app.js";
+    import { 
+      getFirestore, 
+      collection, 
+      addDoc, 
+      updateDoc, 
+      deleteDoc, 
+      doc, 
+      onSnapshot,
+      getDoc 
+    } from "https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAsGKeoFa7Cgp_1vVhVrlat9xjfPCLoodA",
+      authDomain: "myla-homes-f384a.firebaseapp.com",
+      projectId: "myla-homes-f384a",
+      storageBucket: "myla-homes-f384a.firebasestorage.app",
+      messagingSenderId: "35639641178",
+      appId: "1:35639641178:web:0aa0186cb0c59f68d9c463",
+      measurementId: "G-GM1CYVJZ9D"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    let inventory = [];
+    let issueLogs = [];
+
+    // --- Real-time Firestore Sync Listeners ---
+    onSnapshot(collection(db, "inventory"), (snapshot) => {
+      inventory = snapshot.docs.map(doc => ({ firebaseId: doc.id, ...doc.data() }));
+      renderDashboard();
+      renderInventory();
+      renderFormDropdown();
+    });
+
+    onSnapshot(collection(db, "issueLogs"), (snapshot) => {
+      issueLogs = snapshot.docs.map(doc => ({ firebaseId: doc.id, ...doc.data() }));
+      renderLogs();
+    });
+
+    // PWA Service Worker Registration
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch(err => console.log('SW failed: ', err));
+      });
+    }
+
+    window.toggleSidebar = function() {
+      document.querySelector('.sidebar').classList.toggle('open');
+      document.querySelector('.sidebar-overlay').classList.toggle('open');
+    }
+
+    function filterByDate(dataArray, startElementId, endElementId) {
+      const startInput = document.getElementById(startElementId).value;
+      const endInput = document.getElementById(endElementId).value;
+      if (!startInput && !endInput) return dataArray;
+      const startTime = startInput ? new Date(startInput).setHours(0,0,0,0) : 0;
+      const endTime = endInput ? new Date(endInput).setHours(23,59,59,999) : Infinity;
+      return dataArray.filter(item => item.timestamp >= startTime && item.timestamp <= endTime);
+    }
+
+    window.exportToCSV = function(filename, headers, dataRows) {
+      let csvContent = headers.join(',') + '\n';
+      dataRows.forEach(row => {
+        let formattedRow = row.map(field => {
+          let str = String(field);
+          if (str.includes(',') || str.includes('"') || str.includes('\n')) {
+             return '"' + str.replace(/"/g, '""') + '"';
+          }
+          return str;
+        }).join(',');
+        csvContent += formattedRow + '\n';
+      });
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      link.setAttribute('href', URL.createObjectURL(blob));
+      link.setAttribute('download', filename);
+      link.style.visibility = 'hidden';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    window.downloadInventoryCSV = function() {
+      const filteredInventory = filterByDate(inventory, 'inv-start', 'inv-end');
+      if(filteredInventory.length === 0) return alert("No materials found in the selected date range.");
+      const headers = ['Date Added', 'Material Name', 'Quantity', 'Unit', 'Min Stock Alert', 'Unit Price ($)', 'Total Value ($)', 'Status'];
+      const rows = filteredInventory.map(item => {
+        const totalValue = item.quantity * item.price;
+        const status = item.quantity <= item.minStock ? 'Low Stock' : 'Healthy';
+        return [item.date, item.name, item.quantity, item.unit, item.minStock, item.price.toFixed(2), totalValue.toFixed(2), status];
+      });
+      exportToCSV('MylaHomes_Inventory.csv', headers, rows);
+    }
+
+    window.downloadIssuanceCSV = function() {
+      const filteredLogs = filterByDate(issueLogs, 'iss-start', 'iss-end');
+      if(filteredLogs.length === 0) return alert("No issuance records found in the selected date range.");
+      const headers = ['Date', 'Material Name', 'Quantity Issued', 'Unit', 'Project/Site Destination', 'Recipient/Foreman'];
+      const rows = filteredLogs.map(log => [log.date, log.itemName, log.quantity, log.unit, log.project, log.recipient]);
+      exportToCSV('MylaHomes_Issuance_History.csv', headers, rows);
+    }
+
+    window.switchTab = function(tabId, btnElement) {
+      document.querySelectorAll('.view-section').forEach(section => section.classList.remove('active'));
+      document.getElementById(tabId).classList.add('active');
+      document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+      btnElement.classList.add('active');
+      if (window.innerWidth <= 768) {
+        document.querySelector('.sidebar').classList.remove('open');
+        document.querySelector('.sidebar-overlay').classList.remove('open');
+      }
+    }
+
+    window.openModal = function(modalId) { document.getElementById(modalId).classList.add('active'); }
+    window.closeModal = function(modalId) {
+      document.getElementById(modalId).classList.remove('active');
+      if (document.getElementById(modalId).querySelector('form')) {
+        document.getElementById(modalId).querySelector('form').reset();
+      }
+    }
+    window.onclick = function(event) {
+      if (event.target.classList.contains('modal-overlay')) event.target.classList.remove('active');
+    }
+
+    function renderDashboard() {
+      const totalValue = inventory.reduce((sum, item) => sum + (item.quantity * item.price), 0);
+      const totalQuantity = inventory.reduce((sum, item) => sum + item.quantity, 0);
+      const lowStockCount = inventory.filter(item => item.quantity <= item.minStock).length;
+      
+      document.getElementById('total-value').textContent = `$${totalValue.toLocaleString(undefined, { minimumFractionDigits: 2 })}`;
+      document.getElementById('total-quantity').textContent = totalQuantity.toLocaleString();
+      document.getElementById('low-stock').textContent = lowStockCount;
+
+      renderDashboardStock();
+    }
+
+    function renderDashboardStock() {
+      const dashboardStockBody = document.getElementById('dashboard-stock-body');
+      dashboardStockBody.innerHTML = '';
+      if(inventory.length === 0) {
+        dashboardStockBody.innerHTML = '<tr><td colspan="3" style="text-align:center; color:#6b7280;">No materials in stock.</td></tr>';
+        return;
+      }
+      inventory.forEach(item => {
+        const isLowStock = item.quantity <= item.minStock;
+        const statusBadge = isLowStock ? `<span class="badge badge-red">Low Stock</span>` : `<span class="badge badge-green">Healthy</span>`;
+        dashboardStockBody.innerHTML += `<tr>
+          <td style="font-weight: 500;">${item.name}</td>
+          <td>${item.quantity} <span style="color: #6b7280; font-size: 14px;">${item.unit}</span></td>
+          <td>${statusBadge}</td>
+        </tr>`;
+      });
+    }
+
+    window.renderLogs = function() {
+      const fullTbody = document.getElementById('full-logs-body');
+      if(!fullTbody) return;
+      fullTbody.innerHTML = '';
+      const searchTerm = document.getElementById('search-issue').value.toLowerCase();
+      const filteredLogs = issueLogs.filter(log => 
+        log.itemName.toLowerCase().includes(searchTerm) ||
+        log.project.toLowerCase().includes(searchTerm) ||
+        log.recipient.toLowerCase().includes(searchTerm)
+      );
+      if (filteredLogs.length === 0) {
+        fullTbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:#6b7280;">No issuance history matches your search.</td></tr>';
+        return;
+      }
+      filteredLogs.forEach(log => {
+        fullTbody.innerHTML += `<tr>
+          <td>${log.date}</td><td style="font-weight: 500;">${log.itemName}</td>
+          <td>${log.quantity} <span style="color: #6b7280; font-size: 14px;">${log.unit}</span></td>
+          <td style="color: #4b5563;">${log.project}</td>
+          <td style="color: #4b5563;">${log.recipient}</td>
+          <td>
+            <button class="action-btn btn-view" onclick="viewLog('${log.firebaseId}')">View</button>
+            <button class="action-btn btn-edit" onclick="openEditLog('${log.firebaseId}')">Edit</button>
+            <button class="action-btn btn-delete" onclick="deleteLog('${log.firebaseId}')">Delete</button>
+          </td>
+        </tr>`;
+      });
+    }
+
+    window.renderInventory = function() {
+      const tbody = document.getElementById('inventory-body');
+      if(!tbody) return;
+      tbody.innerHTML = '';
+      const searchTerm = document.getElementById('search-inventory').value.toLowerCase();
+      const filteredInventory = inventory.filter(item => item.name.toLowerCase().includes(searchTerm));
+      if (filteredInventory.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#6b7280;">No materials match your search.</td></tr>';
+        return;
+      }
+      filteredInventory.forEach(item => {
+        const isLowStock = item.quantity <= item.minStock;
+        const statusBadge = isLowStock ? `<span class="badge badge-red">Low Stock</span>` : `<span class="badge badge-green">Healthy</span>`;
+        tbody.innerHTML += `<tr>
+          <td style="color: #4b5563;">${item.date}</td>
+          <td style="font-weight: 500;">${item.name}</td>
+          <td>${item.quantity} <span style="color: #6b7280; font-size: 14px;">${item.unit}</span></td>
+          <td>${statusBadge}</td>
+          <td>
+            <button class="action-btn btn-view" onclick="viewProduct('${item.firebaseId}')">View</button>
+            <button class="action-btn btn-edit" onclick="openEditProduct('${item.firebaseId}')">Edit</button>
+            <button class="action-btn btn-delete" onclick="deleteProduct('${item.firebaseId}')">Delete</button>
+          </td>
+        </tr>`;
+      });
+    }
+
+    function renderFormDropdown() {
+      const optionsHTML = '<option value="">-- Select Material from Inventory --</option>' + 
+        inventory.map(item => `<option value="${item.firebaseId}">${item.name} (${item.quantity} ${item.unit} available)</option>`).join('');
+      document.getElementById('material-select').innerHTML = optionsHTML;
+      document.getElementById('edit-log-material').innerHTML = optionsHTML;
+    }
+
+    window.viewProduct = function(firebaseId) {
+      const item = inventory.find(i => i.firebaseId === firebaseId);
+      if (!item) return;
+      document.getElementById('view-date').textContent = item.date;
+      document.getElementById('view-name').textContent = item.name;
+      document.getElementById('view-unit').textContent = item.unit;
+      document.getElementById('view-qty').textContent = `${item.quantity} ${item.unit}`;
+      document.getElementById('view-min-stock').textContent = `${item.minStock} ${item.unit}`;
+      document.getElementById('view-price').textContent = `$${item.price.toFixed(2)}`;
+      document.getElementById('view-total-value').textContent = `$${(item.quantity * item.price).toLocaleString(undefined, { minimumFractionDigits: 2 })}`;
+      openModal('view-modal');
+    }
+
+    window.openEditProduct = function(firebaseId) {
+      const item = inventory.find(i => i.firebaseId === firebaseId);
+      if (!item) return;
+      document.getElementById('edit-doc-id').value = item.firebaseId;
+      document.getElementById('edit-name').value = item.name;
+      document.getElementById('edit-unit').value = item.unit;
+      document.getElementById('edit-qty').value = item.quantity;
+      document.getElementById('edit-min-stock').value = item.minStock;
+      document.getElementById('edit-price').value = item.price;
+      openModal('edit-modal');
+    }
+
+    window.deleteProduct = async function(firebaseId) {
+      const item = inventory.find(i => i.firebaseId === firebaseId);
+      if (confirm(`Are you sure you want to delete ${item.name} from the inventory?`)) {
+        await deleteDoc(doc(db, "inventory", firebaseId));
+      }
+    }
+
+    window.viewLog = function(firebaseId) {
+      const log = issueLogs.find(l => l.firebaseId === firebaseId);
+      if (!log) return;
+      document.getElementById('view-log-date').textContent = log.date;
+      document.getElementById('view-log-name').textContent = log.itemName;
+      document.getElementById('view-log-qty').textContent = `${log.quantity} ${log.unit}`;
+      document.getElementById('view-log-project').textContent = log.project;
+      document.getElementById('view-log-recipient').textContent = log.recipient;
+      openModal('view-log-modal');
+    }
+
+    window.openEditLog = function(firebaseId) {
+      const log = issueLogs.find(l => l.firebaseId === firebaseId);
+      if (!log) return;
+      document.getElementById('edit-log-doc-id').value = log.firebaseId;
+      document.getElementById('edit-log-material').value = log.itemId;
+      document.getElementById('edit-log-qty').value = log.quantity;
+      document.getElementById('edit-log-project').value = log.project;
+      document.getElementById('edit-log-recipient').value = log.recipient;
+      openModal('edit-log-modal');
+    }
+
+    window.deleteLog = async function(firebaseId) {
+      const log = issueLogs.find(l => l.firebaseId === firebaseId);
+      if (!log) return;
+      if (confirm(`Delete this issuance record? This will return ${log.quantity} ${log.unit} of ${log.itemName} to inventory.`)) {
+        const item = inventory.find(i => i.firebaseId === log.itemId);
+        if (item) {
+          await updateDoc(doc(db, "inventory", item.firebaseId), {
+            quantity: item.quantity + log.quantity
+          });
+        }
+        await deleteDoc(doc(db, "issueLogs", firebaseId));
+      }
+    }
+
+    // --- Form Submissions (Firestore Mutations) ---
+    document.getElementById('add-product-form').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const currentTimestamp = Date.now();
+      const newProduct = {
+        timestamp: currentTimestamp,
+        date: new Date(currentTimestamp).toLocaleDateString(),
+        name: document.getElementById('add-name').value,
+        unit: document.getElementById('add-unit').value,
+        quantity: parseFloat(document.getElementById('add-qty').value),
+        minStock: parseFloat(document.getElementById('add-min-stock').value),
+        price: parseFloat(document.getElementById('add-price').value),
+      };
+      await addDoc(collection(db, "inventory"), newProduct);
+      closeModal('add-modal');
+    });
+
+    document.getElementById('edit-product-form').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const docId = document.getElementById('edit-doc-id').value;
+      const updatedData = {
+        name: document.getElementById('edit-name').value,
+        unit: document.getElementById('edit-unit').value,
+        quantity: parseFloat(document.getElementById('edit-qty').value),
+        minStock: parseFloat(document.getElementById('edit-min-stock').value),
+        price: parseFloat(document.getElementById('edit-price').value),
+      };
+      await updateDoc(doc(db, "inventory", docId), updatedData);
+      closeModal('edit-modal');
+    });
+
+    document.getElementById('issue-form').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const itemId = document.getElementById('material-select').value;
+      const qty = parseFloat(document.getElementById('issue-qty').value);
+      const project = document.getElementById('issue-project').value;
+      const recipient = document.getElementById('issue-recipient').value;
+
+      if (!itemId || !qty) return alert("Please fill out all fields.");
+      const itemToUpdate = inventory.find(i => i.firebaseId === itemId);
+
+      if (itemToUpdate.quantity < qty) return alert("Insufficient stock to issue this quantity.");
+
+      // Deduct stock in Firestore
+      await updateDoc(doc(db, "inventory", itemToUpdate.firebaseId), {
+        quantity: itemToUpdate.quantity - qty
+      });
+
+      const currentTimestamp = Date.now();
+      await addDoc(collection(db, "issueLogs"), {
+        timestamp: currentTimestamp,
+        date: new Date(currentTimestamp).toLocaleDateString(),
+        itemId: itemToUpdate.firebaseId,
+        itemName: itemToUpdate.name,
+        quantity: qty,
+        unit: itemToUpdate.unit,
+        project: project,
+        recipient: recipient
+      });
+
+      closeModal('issue-modal');
+    });
+
+    document.getElementById('edit-log-form').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const logId = document.getElementById('edit-log-doc-id').value;
+      const oldLog = issueLogs.find(l => l.firebaseId === logId);
+
+      const newItemId = document.getElementById('edit-log-material').value;
+      const newQty = parseFloat(document.getElementById('edit-log-qty').value);
+      const project = document.getElementById('edit-log-project').value;
+      const recipient = document.getElementById('edit-log-recipient').value;
+
+      const oldItem = inventory.find(i => i.firebaseId === oldLog.itemId);
+      const newItem = inventory.find(i => i.firebaseId === newItemId);
+
+      if (oldLog.itemId === newItemId) {
+         const diff = newQty - oldLog.quantity;
+         if (newItem.quantity < diff) return alert(`Insufficient stock. You need ${diff} more.`);
+         await updateDoc(doc(db, "inventory", newItem.firebaseId), {
+           quantity: newItem.quantity - diff
+         });
+      } else {
+         if (newItem.quantity < newQty) return alert(`Insufficient stock for ${newItem.name}.`);
+         if (oldItem) {
+           await updateDoc(doc(db, "inventory", oldItem.firebaseId), {
+             quantity: oldItem.quantity + oldLog.quantity
+           });
+         }
+         await updateDoc(doc(db, "inventory", newItem.firebaseId), {
+           quantity: newItem.quantity - newQty
+         });
+      }
+
+      await updateDoc(doc(db, "issueLogs", logId), {
+         itemId: newItemId,
+         itemName: newItem.name,
+         unit: newItem.unit,
+         quantity: newQty,
+         project: project,
+         recipient: recipient
+      });
+
+      closeModal('edit-log-modal');
+    });
+
+    document.getElementById('search-inventory').addEventListener('input', renderInventory);
+    document.getElementById('search-issue').addEventListener('input', renderLogs);
+  </script>
+</body>
+</html>
